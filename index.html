@@ -229,6 +229,12 @@
       border-color: #6ea0ff;
     }
 
+    .btn:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .hero-side {
       padding: 26px;
       display: flex;
@@ -626,6 +632,16 @@
       margin-bottom: 4px;
     }
 
+    .form-error {
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.35);
+      color: #ffe1e1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
     footer {
       margin-top: 18px;
       text-align: center;
@@ -996,12 +1012,16 @@
             Thanks — your inquiry has been sent. The owner will review it and reply by email.
           </p>
 
-          <form action="https://api.web3forms.com/submit" method="POST" class="inquiry-form">
+          <p id="formError" class="form-error" hidden>
+            Something went wrong. Please try again, or email
+            <a class="email" href="mailto:woooair@gmail.com">woooair@gmail.com</a> directly.
+          </p>
+
+          <form id="inquiryForm" action="https://api.web3forms.com/submit" method="POST" class="inquiry-form">
             <!-- Replace with the Access Key from web3forms.com for woooair@gmail.com -->
             <input type="hidden" name="access_key" value="fea49247-a6f1-4942-8a00-ad5bdea34bc7">
             <input type="hidden" name="subject" value="wovpn.com Inquiry">
             <input type="hidden" name="from_name" value="wovpn.com Sale Page">
-            <input type="hidden" name="redirect" value="https://wovpn.com/?submitted=1#inquiry">
 
             <!-- Honeypot: visible only to bots -->
             <input type="checkbox" name="botcheck" class="hidden" style="display:none;">
@@ -1024,7 +1044,7 @@
 
             <textarea name="message" rows="5" placeholder="Tell the owner about your intended use, timeline, or any questions." required></textarea>
 
-            <button type="submit" class="btn primary">Send Inquiry</button>
+            <button type="submit" class="btn primary" id="submitBtn">Send Inquiry</button>
           </form>
         </div>
       </div>
@@ -1050,10 +1070,44 @@
       }
     });
 
-    if (new URLSearchParams(location.search).has('submitted')) {
-      const success = document.getElementById('formSuccess');
-      if (success) success.hidden = false;
-    }
+    const form = document.getElementById('inquiryForm');
+    const success = document.getElementById('formSuccess');
+    const error = document.getElementById('formError');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      success.hidden = true;
+      error.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body: new FormData(form)
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          success.hidden = false;
+          form.reset();
+          submitBtn.textContent = 'Sent';
+          setTimeout(() => {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Send Inquiry';
+          }, 2500);
+        } else {
+          throw new Error(data.message || 'Submission failed');
+        }
+      } catch (err) {
+        error.hidden = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Inquiry';
+      }
+    });
   </script>
 </body>
 </html>
